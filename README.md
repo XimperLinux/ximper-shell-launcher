@@ -1,6 +1,6 @@
 # ximper-shell-launcher
 
-An application launcher for Ximper Shell, with tiles, folders, groups and an application list. Runs in Wayland sessions with layer-shell support, including **Niri** and **Hyprland**.
+An application launcher for Ximper Shell, with tiles, folders, groups and an application list. Runs in Wayland sessions with layer-shell support, including **Niri**, **Hyprland**, and **labwc**. On a single-output labwc session it uses that monitor automatically; with multiple outputs, set `output` to select a connector explicitly.
 
 [Документация на русском](README_ru.md)
 

@@ -4,6 +4,11 @@ namespace XimperShellLauncher {
 
         public override string name { owned get { return "Hyprland"; } }
 
+        public static bool is_available () {
+            var instance = Environment.get_variable ("HYPRLAND_INSTANCE_SIGNATURE");
+            return instance != null && instance.length > 0;
+        }
+
         public override string? get_active_monitor_connector () {
             try {
                 string stdout_buf;

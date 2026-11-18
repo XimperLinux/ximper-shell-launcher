@@ -67,6 +67,17 @@ namespace XimperShellLauncher {
                 if (floating_monitor != null) return floating_monitor;
             }
 
+            // Wayland cannot report a pointer surface owned by another client.
+            // With one output, GDK already knows the monitor even while hidden.
+            var display = Gdk.Display.get_default ();
+            if (display != null) {
+                var monitors = display.get_monitors ();
+                if (monitors.get_n_items () == 1) {
+                    floating_monitor = (Gdk.Monitor) monitors.get_item (0);
+                    return floating_monitor;
+                }
+            }
+
             floating_monitor = get_compositor_active_monitor ();
             if (floating_monitor != null) return floating_monitor;
 
@@ -92,7 +103,10 @@ namespace XimperShellLauncher {
         }
 
         private Gdk.Monitor? get_compositor_active_monitor () {
-            var connector = app.compositor_helper.get_active_monitor_connector ();
+            var helper = app.compositor_helper;
+            if (helper == null) return null;
+
+            var connector = helper.get_active_monitor_connector ();
             if (connector == null || connector.length == 0) return null;
             return get_monitor_by_connector (connector);
         }
