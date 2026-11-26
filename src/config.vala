@@ -647,17 +647,13 @@ namespace XimperShellLauncher {
             var folders = new HashTable<string, GenericArray<string>> (str_hash, str_equal);
             var assigned = new HashTable<string, bool> (str_hash, str_equal);
 
-            var all_apps = AppInfo.get_all ();
-            foreach (var info in all_apps) {
-                if (!(info is DesktopAppInfo)) continue;
-                var dinfo = (DesktopAppInfo) info;
-                if (!dinfo.should_show ()) continue;
-
-                var id = dinfo.get_id () ?? dinfo.get_filename ();
-                if (id == null) continue;
+            var installed = Ximper.AppCatalog.installed ();
+            for (uint i = 0; i < installed.get_n_items (); i++) {
+                var entry = (Ximper.DesktopEntry) installed.get_item (i);
+                var id = entry.desktop_id;
                 if (assigned.contains (id)) continue;
 
-                var cats = dinfo.get_categories ();
+                var cats = entry.categories;
                 if (cats == null) continue;
 
                 var cat_list = cats.split (";");
