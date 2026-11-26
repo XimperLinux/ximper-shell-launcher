@@ -19,17 +19,7 @@ int main (string[] args) {
         try {
             var config = new XimperShellLauncher.ConfigManager ();
             config.load_config (false);
-            bool running = false;
-            try {
-                var bus = Bus.get_sync (BusType.SESSION);
-                var reply = bus.call_sync ("org.freedesktop.DBus", "/org/freedesktop/DBus",
-                    "org.freedesktop.DBus", "NameHasOwner",
-                    new Variant ("(s)", "ru.ximperlinux.shell.Launcher"),
-                    new VariantType ("(b)"), DBusCallFlags.NONE, 1000);
-                reply.get ("(b)", out running);
-            } catch (Error e) {
-                // Offline configuration is available without a session bus.
-            }
+            bool running = Ximper.SessionBus.is_running ("ru.ximperlinux.shell.Launcher");
             stdout.printf ("%s", XimperShellLauncher.describe_json (config, running));
             return 0;
         } catch (Error e) {
