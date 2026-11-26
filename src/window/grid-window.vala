@@ -104,7 +104,7 @@ namespace XimperShellLauncher {
 
             add_css_class ("grid-overlay");
 
-            LayerShellHelper.setup_overlay (this, LayerShellHelper.parse_layer (app.config.layer));
+            LayerShellHelper.setup_overlay (this, XimperGtk.Display.layer_or_default (app.config.layer, GtkLayerShell.Layer.OVERLAY));
 
             build_ui ();
             // Capture queued pointer/scroll/touch events as well as native input
@@ -684,7 +684,7 @@ namespace XimperShellLauncher {
                 custom ? floating_y : floating_margin);
             LayerShellHelper.apply_window_mode (
                 this, host ? WindowMode.FULLSCREEN : effective_mode,
-                LayerShellHelper.parse_layer (app.config.layer), floating_x, floating_y,
+                XimperGtk.Display.layer_or_default (app.config.layer, GtkLayerShell.Layer.OVERLAY), floating_x, floating_y,
                 app.config.floating_position, floating_margin
             );
             if (host) {

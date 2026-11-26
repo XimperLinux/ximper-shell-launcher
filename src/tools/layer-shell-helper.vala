@@ -23,15 +23,6 @@ namespace XimperShellLauncher {
             }
         }
 
-        public static GtkLayerShell.Layer parse_layer (string value) {
-            switch (normalize_layer_name (value)) {
-                case "background": return GtkLayerShell.Layer.BACKGROUND;
-                case "bottom": return GtkLayerShell.Layer.BOTTOM;
-                case "top": return GtkLayerShell.Layer.TOP;
-                default: return GtkLayerShell.Layer.OVERLAY;
-            }
-        }
-
         public static void setup_overlay (Gtk.Window window, GtkLayerShell.Layer layer) {
             GtkLayerShell.init_for_window (window);
             apply_window_mode (window, WindowMode.FULLSCREEN, layer);
