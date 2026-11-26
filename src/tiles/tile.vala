@@ -2,7 +2,7 @@ namespace XimperShellLauncher {
 
     public class Tile : Gtk.Box {
 
-        public AppEntry app_entry { get; private set; }
+        public Ximper.DesktopEntry app_entry { get; private set; }
         public TileSize tile_size { get; set; }
         public Gtk.Widget? content_widget { get; set; default = null; }
 
@@ -17,7 +17,7 @@ namespace XimperShellLauncher {
         private GenericArray<Gtk.EventController> owned_controllers =
             new GenericArray<Gtk.EventController> ();
 
-        public signal void tile_activated (AppEntry entry);
+        public signal void tile_activated (Ximper.DesktopEntry entry);
         public signal void size_change_requested (Tile tile, TileSize new_size);
         public signal void remove_requested (Tile tile);
         public signal void pin_to_dock_requested (Tile tile);
@@ -25,7 +25,7 @@ namespace XimperShellLauncher {
         public signal void create_folder_requested (Tile tile);
         public signal void extend_menu (Gtk.Box menu, Gtk.Popover popover);
 
-        public Tile (AppEntry entry, TileSize size, int cell_px = 64,
+        public Tile (Ximper.DesktopEntry entry, TileSize size, int cell_px = 64,
                      int icon_px = 0, bool show_square_labels = false) {
             configured_icon_size = icon_px;
             square_labels = show_square_labels;
@@ -132,7 +132,7 @@ namespace XimperShellLauncher {
                     var aid = action_id;
                     btn.clicked.connect (() => {
                         popover.popdown ();
-                        app_entry.launch_action (aid);
+                        app_entry.launch_action (aid, Gdk.Display.get_default ()?.get_app_launch_context ());
                     });
                     menu_box.append (btn);
                 }

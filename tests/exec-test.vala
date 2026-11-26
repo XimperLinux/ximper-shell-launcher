@@ -1,4 +1,3 @@
-using XimperShellLauncher;
 
 [DBus (name = "org.freedesktop.Application")]
 private class FakeApplication : Object {
@@ -9,7 +8,7 @@ private class FakeApplication : Object {
 }
 
 private void test_field_codes () {
-    assert (AppEntry.strip_field_codes ("program --format=%% --file=%f") ==
+    assert (Ximper.DesktopEntry.strip_field_codes ("program --format=%% --file=%f") ==
         "program --format=% --file=");
 }
 
@@ -35,7 +34,7 @@ private void test_invalid_dbus_name () {
         var marker = Path.build_filename (dir, "launched");
         var info = new DesktopAppInfo.from_filename (write_desktop (dir, "max.desktop", marker));
         assert (info != null);
-        assert (new AppEntry (info).launch ());
+        assert (new Ximper.DesktopEntry (info).launch ());
         assert (wait_for_file (marker, false));
     } catch (Error e) {
         error ("Test setup failed: %s", e.message);
@@ -52,7 +51,7 @@ private void test_missing_service () {
         assert (info != null);
         Test.expect_message (null, LogLevelFlags.LEVEL_WARNING,
             "*D-Bus activation failed*falling back to Exec*");
-        assert (new AppEntry (info).launch ());
+        assert (new Ximper.DesktopEntry (info).launch ());
         assert (wait_for_file (marker, true));
         Test.assert_expected_messages ();
     } catch (Error e) {
@@ -72,7 +71,7 @@ private void test_desktop_filename_fallback () {
         assert (info != null);
         Test.expect_message (null, LogLevelFlags.LEVEL_WARNING,
             "*D-Bus activation failed*falling back to Exec*");
-        assert (new AppEntry (info).launch ());
+        assert (new Ximper.DesktopEntry (info).launch ());
         assert (wait_for_file (marker, true));
         string copied;
         FileUtils.get_contents (marker, out copied);
@@ -99,7 +98,7 @@ private void test_valid_dbus_activation () {
             new VariantType ("(u)"), DBusCallFlags.NONE, 1000);
         var info = new DesktopAppInfo.from_filename (desktop);
         assert (info != null);
-        assert (new AppEntry (info).launch ());
+        assert (new Ximper.DesktopEntry (info).launch ());
         for (int i = 0; i < 100 && !service.activated; i++) {
             while (MainContext.default ().iteration (false)) {}
             Thread.usleep (20000);

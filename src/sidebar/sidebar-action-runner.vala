@@ -2,7 +2,7 @@ namespace XimperShellLauncher {
     public class SidebarActionRunner : Object {
         public signal void failed (string label, string detail);
 
-        private static void detach_child () { c_setsid (); }
+        private static void detach_child () { Posix.setsid (); }
 
         private static void observe_child (SidebarActionRunner runner, Pid pid, string label) {
             var reference = new SidebarWeakReference (runner);
@@ -36,8 +36,8 @@ namespace XimperShellLauncher {
                     case SidebarItemKind.APPLICATION:
                         var info = new DesktopAppInfo (item.desktop_id);
                         if (info == null) throw new IOError.NOT_FOUND ("Missing application");
-                        var entry = new AppEntry (info);
-                        if (!entry.launch ()) throw new IOError.FAILED ("Launch failed");
+                        var entry = new Ximper.DesktopEntry (info);
+                        if (!entry.launch (Gdk.Display.get_default ()?.get_app_launch_context ())) throw new IOError.FAILED ("Launch failed");
                         return true;
                     case SidebarItemKind.FOLDER:
                         var path = SidebarItem.local_path (item.path);

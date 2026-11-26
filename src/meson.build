@@ -1,4 +1,6 @@
 grid_deps = [
+  dependency('ximper-shell-1'),
+  dependency('ximper-shell-gtk-1'),
   meson.get_compiler('vala').find_library('posix'),
   dependency('gtk4', version: '>= 4.12'),
   dependency('libadwaita-1', version: '>= 1.4'),
@@ -49,13 +51,8 @@ grid_sources = files(
 
   'integration/icon-loader.vala',
   'integration/dock-dbus-client.vala',
-  'integration/app-info.vala',
-  'integration/app-provider.vala',
   'integration/launch-history.vala',
 
-  'compositor/compositor-helper.vala',
-  'compositor/hyprland-helper.vala',
-  'compositor/niri-helper.vala',
 
   'input/gamepad-controller.vala',
 

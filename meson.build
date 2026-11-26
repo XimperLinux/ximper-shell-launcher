@@ -13,8 +13,8 @@ configure_file(output: 'config.h', configuration: conf)
 subdir('src')
 
 exec_test = executable('launcher-exec-test',
-  files('tests/exec-test.vala', 'src/integration/app-info.vala'),
-  dependencies: [dependency('gtk4'), dependency('gio-unix-2.0')],
+  files('tests/exec-test.vala'),
+  dependencies: [dependency('ximper-shell-1'), dependency('gtk4'), dependency('gio-unix-2.0')],
 )
 test('desktop-entry-exec', exec_test)
 

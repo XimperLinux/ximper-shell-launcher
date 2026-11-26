@@ -40,11 +40,11 @@ namespace XimperShellLauncher {
         public GenericArray<SearchProviderConfig> search_providers;
         public GenericArray<GroupConfig> groups;
 
-        private string config_path;
+        internal Ximper.ConfigSource source_file = new Ximper.ConfigSource.user_file ("ximper-shell/launcher/config.json");
         private Json.Object? baseline;
         private Json.Object? legacy_document;
         private int pending_monitor_index = -1;
-        public string config_file { get { return config_path; } }
+        public string config_file { owned get { return source_file.user_path (); } }
 
         public signal void output_changed ();
         public signal void launcher_layout_changed ();
@@ -54,9 +54,6 @@ namespace XimperShellLauncher {
             search_providers = new GenericArray<SearchProviderConfig> ();
             groups = new GenericArray<GroupConfig> ();
 
-            config_path = Path.build_filename (
-                Environment.get_user_config_dir (), "ximper-shell", "launcher", "config.json"
-            );
         }
 
         public void load () {
@@ -97,7 +94,7 @@ namespace XimperShellLauncher {
         private void read_config (bool persist) throws Error {
             reset_to_defaults ();
             legacy_document = null;
-            string source = config_path;
+            string source = config_file;
             if (!FileUtils.test (source, FileTest.EXISTS)) {
                 var legacy = Path.build_filename (Environment.get_user_config_dir (), "ximper-shell", "tile-menu", "config.json");
                 if (FileUtils.test (legacy, FileTest.EXISTS)) source = legacy;
@@ -109,14 +106,9 @@ namespace XimperShellLauncher {
             }
 
             {
-                var parser = new Json.Parser ();
-                parser.load_from_file (source);
-
-                if (parser.get_root ().get_node_type () != Json.NodeType.OBJECT)
-                    throw new IOError.INVALID_DATA ("Launcher config root must be an object");
-                var root = parser.get_root ().get_object ();
-                if (source != config_path) legacy_document = root;
-                bool config_migrated = source != config_path;
+                var root = source_file.read (source).get_object ();
+                if (source != config_file) legacy_document = root;
+                bool config_migrated = source != config_file;
                 sidebar = SidebarConfig.read (SidebarConfig.member (root, "sidebar"));
                 var opening = AnimationProfile.object_member (root, "animation_open");
                 if (opening != null) animation_open.read (opening);
@@ -373,7 +365,7 @@ namespace XimperShellLauncher {
             launcher_layout_changed ();
         }
 
-        public Json.Node snapshot () {
+        public Json.Node snapshot (bool for_describe = false) {
             var builder = new Json.Builder ();
 
             builder.begin_object ();
@@ -422,7 +414,7 @@ namespace XimperShellLauncher {
             builder.add_int_value (floating_x_percent);
             builder.set_member_name ("floating_y_percent");
             builder.add_int_value (floating_y_percent);
-            if (pending_monitor_index >= 0 && output.length == 0) {
+            if (!for_describe && pending_monitor_index >= 0 && output.length == 0) {
                 // An offline writer must not shadow an unresolved legacy selection.
                 builder.set_member_name ("monitor_index");
                 builder.add_int_value (pending_monitor_index);
@@ -448,9 +440,13 @@ namespace XimperShellLauncher {
             animation_hide.serialize (builder);
             builder.set_member_name ("search_providers_enabled");
             builder.add_boolean_value (search_providers_enabled);
-            builder.set_member_name ("search");
-            builder.begin_object ();
-            builder.set_member_name ("providers");
+            if (for_describe) {
+                builder.set_member_name ("search_providers");
+            } else {
+                builder.set_member_name ("search");
+                builder.begin_object ();
+                builder.set_member_name ("providers");
+            }
             builder.begin_array ();
             for (uint i = 0; i < search_providers.length; i++) {
                 builder.begin_object ();
@@ -461,9 +457,9 @@ namespace XimperShellLauncher {
                 builder.end_object ();
             }
             builder.end_array ();
-            builder.end_object ();
+            if (!for_describe) builder.end_object ();
             builder.set_member_name ("sidebar");
-            sidebar.serialize (builder);
+            sidebar.serialize (builder, !for_describe);
             builder.set_member_name ("groups");
             builder.begin_array ();
             if (groups == null) groups = new GenericArray<GroupConfig> ();
@@ -505,11 +501,6 @@ namespace XimperShellLauncher {
             return builder.get_root ();
         }
 
-        [CCode (cname = "flock", cheader_filename = "sys/file.h")]
-        private static extern int file_lock (int fd, int operation);
-        [CCode (cname = "LOCK_EX", cheader_filename = "sys/file.h")]
-        private extern const int LOCK_EX;
-
         public void save () {
             try {
                 save_checked ();
@@ -523,24 +514,10 @@ namespace XimperShellLauncher {
         }
 
         private void save_changes (bool migrating) throws Error {
-            if (DirUtils.create_with_parents (Path.get_dirname (config_path), 0700) < 0)
-                throw new IOError.FAILED ("Cannot create config directory");
-            int fd = Posix.open (config_path + ".lock", Posix.O_CREAT | Posix.O_RDWR | Posix.O_CLOEXEC, 0600);
-            if (fd < 0) throw new IOError.FAILED ("Cannot open config lock");
-            try {
-                while (file_lock (fd, LOCK_EX) < 0) {
-                    if (Posix.errno != Posix.EINTR) throw new IOError.FAILED ("Cannot lock config");
-                }
-                var latest = new Json.Object ();
-                bool exists = FileUtils.test (config_path, FileTest.EXISTS);
-                if (exists) {
-                    var parser = new Json.Parser ();
-                    parser.load_from_file (config_path);
-                    if (parser.get_root ().get_node_type () != Json.NodeType.OBJECT)
-                        throw new IOError.INVALID_DATA ("Expected config object");
-                    latest = parser.get_root ().get_object ();
-                }
-                var current = (exists ? snapshot () : initial_document ()).get_object ();
+            Json.Object? current = null;
+            Ximper.ConfigTransaction.update_with_initial (source_file, Json.from_string ("{}"), (latest) => {
+                bool exists = FileUtils.test (config_file, FileTest.EXISTS);
+                current = (exists ? snapshot () : initial_document ()).get_object ();
                 foreach (var key in current.get_members ()) {
                     var value = current.get_member (key);
                     // On concurrent first launch, retain fields already initialized on disk.
@@ -552,14 +529,8 @@ namespace XimperShellLauncher {
                         && baseline.get_member (key).equal (value)) continue;
                     latest.set_member (key, value.copy ());
                 }
-                var node = new Json.Node (Json.NodeType.OBJECT);
-                node.set_object (latest);
-                FileUtils.set_contents_full (config_path, Json.to_string (node, true) + "\n",
-                    -1, FileSetContentsFlags.CONSISTENT, 0600);
-                baseline = current;
-            } finally {
-                Posix.close (fd);
-            }
+            });
+            baseline = current;
         }
 
         public bool is_search_provider_enabled (string id) {

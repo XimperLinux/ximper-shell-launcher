@@ -135,7 +135,7 @@ namespace XimperShellLauncher {
 
         private void activate_item (ApplicationListItem item) {
             if (item.app_entry != null) {
-                if (item.app_entry.launch ()) app.launch_history.record_launch (item.app_entry.desktop_id);
+                if (item.app_entry.launch (Gdk.Display.get_default ()?.get_app_launch_context ())) app.launch_history.record_launch (item.app_entry.desktop_id);
                 result_activated ();
             } else if (item.provider_result != null) {
                 var result = item.provider_result;

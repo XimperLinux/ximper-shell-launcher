@@ -7,11 +7,12 @@ namespace XimperShellLauncher {
             return first.isalpha () ? first.toupper ().to_string () : "#";
         }
 
-        public static GenericArray<AppEntry> sorted (GenericArray<AppEntry> apps,
+        public static GenericArray<Ximper.DesktopEntry> sorted (ListModel apps,
                                                     string query, AppListSort sort,
                                                     LaunchHistory history) {
-            var copy = new GenericArray<AppEntry> ();
-            for (uint i = 0; i < apps.length; i++) copy.add (apps[i]);
+            var copy = new GenericArray<Ximper.DesktopEntry> ();
+            for (uint i = 0; i < apps.get_n_items (); i++)
+                copy.add ((Ximper.DesktopEntry) apps.get_item (i));
             copy.sort_with_data ((a, b) => {
                 if (sort == AppListSort.RELEVANCE) {
                     int pa = priority (a, query, history);
@@ -28,7 +29,7 @@ namespace XimperShellLauncher {
             return copy;
         }
 
-        private static int priority (AppEntry entry, string query, LaunchHistory history) {
+        private static int priority (Ximper.DesktopEntry entry, string query, LaunchHistory history) {
             int launches = history.get_count (entry.desktop_id).clamp (0, 999);
             return query.length == 0 ? launches : entry.match_score (query) * 1000 + launches;
         }

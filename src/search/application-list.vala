@@ -4,13 +4,13 @@ namespace XimperShellLauncher {
         public string title;
         public string? subtitle;
         public Icon? icon;
-        public AppEntry? app_entry;
+        public Ximper.DesktopEntry? app_entry;
         public SearchResult? provider_result;
         public SearchProviderInfo? provider;
         public string? heading;
         public bool section_end = false;
 
-        public ApplicationListItem.local (AppEntry entry, string? heading = null) {
+        public ApplicationListItem.local (Ximper.DesktopEntry entry, string? heading = null) {
             title = entry.name;
             subtitle = entry.generic_name ?? entry.description;
             icon = entry.icon;
@@ -124,7 +124,7 @@ namespace XimperShellLauncher {
         }
 
         public void append_applications (GLib.ListStore destination,
-                                         GenericArray<AppEntry> apps, string query,
+                                         ListModel apps, string query,
                                          AppListSort sort, uint limit = 0) {
             var ordered = ApplicationOrdering.sorted (apps, query, sort, app.launch_history);
             GLib.ListStore? section = null;
@@ -366,7 +366,7 @@ namespace XimperShellLauncher {
                 button.add_css_class ("flat");
                 button.clicked.connect (() => {
                     popover.popdown ();
-                    entry.launch_action (captured);
+                    entry.launch_action (captured, Gdk.Display.get_default ()?.get_app_launch_context ());
                     app.launch_history.record_launch (entry.desktop_id);
                     action_activated ();
                 });

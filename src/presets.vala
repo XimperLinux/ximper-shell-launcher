@@ -9,14 +9,14 @@ namespace XimperShellLauncher {
             return _("8.1 — fullscreen category tiles\n10 — floating list with System and Internet tiles\nximper — fullscreen category folders\nwofi — compact floating application list\nApplying a preset replaces the current tile layout.\n");
         }
 
-        private static bool has_category (AppEntry app, string category) {
+        private static bool has_category (Ximper.DesktopEntry app, string category) {
             if (app.categories == null) return false;
             foreach (string item in app.categories.split (";"))
                 if (item == category) return true;
             return false;
         }
 
-        private static int category_index (AppEntry app) {
+        private static int category_index (Ximper.DesktopEntry app) {
             // One first-match bucket per app, with System taking precedence.
             string[] system = { "System", "Settings", "TerminalEmulator", "FileManager" };
             foreach (string category in system)
@@ -123,11 +123,12 @@ namespace XimperShellLauncher {
             return SidebarConfig.preset_template (obj);
         }
 
-        public static bool apply (string name, ConfigManager config, GenericArray<AppEntry> apps) {
+        public static bool apply (string name, ConfigManager config, ListModel apps) {
             if (!is_valid (name)) return false;
             string[] labels = { _("System"), _("Internet"), _("Office"), _("Graphics"), _("Multimedia"), _("Games"), _("Development"), _("Education"), _("Science"), _("Utilities"), _("Other") };
-            var sorted = new GenericArray<AppEntry> ();
-            for (uint i = 0; i < apps.length; i++) sorted.add (apps[i]);
+            var sorted = new GenericArray<Ximper.DesktopEntry> ();
+            for (uint i = 0; i < apps.get_n_items (); i++)
+                sorted.add ((Ximper.DesktopEntry) apps.get_item (i));
             sorted.sort ((a, b) => {
                 int result = a.name.collate (b.name);
                 return result != 0 ? result : strcmp (a.desktop_id, b.desktop_id);

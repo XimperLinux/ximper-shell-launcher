@@ -9,6 +9,10 @@ Url: https://gitlab.eterfund.ru/ximperlinux/%name
 Source: %name-%version.tar
 
 BuildRequires(pre): rpm-macros-meson
+BuildRequires: pkgconfig(ximper-shell-1)
+BuildRequires: pkgconfig(ximper-shell-gtk-1)
+BuildRequires: vapi(ximper-shell-1)
+BuildRequires: vapi(ximper-shell-gtk-1)
 BuildRequires: meson
 BuildRequires: vala
 BuildRequires: pkgconfig(gtk4) >= 4.12

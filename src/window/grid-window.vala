@@ -177,7 +177,7 @@ namespace XimperShellLauncher {
 
             tile_grid = new TileGrid (app);
             tile_grid.tile_activated.connect ((entry) => {
-                entry.launch ();
+                entry.launch (Gdk.Display.get_default ()?.get_app_launch_context ());
                 close_grid ();
             });
             tile_grid.pin_requested.connect ((desktop_id) => {

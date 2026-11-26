@@ -40,7 +40,7 @@ namespace XimperShellLauncher {
             return false;
         }
 
-        public int count_folder_items (string name, AppProvider provider) {
+        public int count_folder_items (string name, Ximper.AppCatalog provider) {
             var fc = find_folder (name);
             if (fc == null || fc.folder_items == null) return 0;
             int count = 0;
@@ -323,7 +323,7 @@ namespace XimperShellLauncher {
             return true;
         }
 
-        public bool purge_missing (AppProvider provider) {
+        public bool purge_missing (Ximper.AppCatalog provider) {
             bool changed = false;
 
             // Remove missing apps from folder items

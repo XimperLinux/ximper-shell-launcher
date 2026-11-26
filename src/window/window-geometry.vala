@@ -103,26 +103,14 @@ namespace XimperShellLauncher {
         }
 
         private Gdk.Monitor? get_compositor_active_monitor () {
-            var helper = app.compositor_helper;
-            if (helper == null) return null;
-
-            var connector = helper.get_active_monitor_connector ();
+            var connector = app.session.snapshot.focused_output;
             if (connector == null || connector.length == 0) return null;
             return get_monitor_by_connector (connector);
         }
 
         private Gdk.Monitor? get_monitor_by_connector (string connector) {
             var display = Gdk.Display.get_default ();
-            if (display == null) return null;
-
-            var monitors = display.get_monitors ();
-            for (uint i = 0; i < monitors.get_n_items (); i++) {
-                var monitor = (Gdk.Monitor) monitors.get_item (i);
-                var current_connector = monitor.get_connector ();
-                if (current_connector == connector) return monitor;
-            }
-
-            return null;
+            return display == null ? null : XimperGtk.Display.find_monitor (display, connector);
         }
     }
 }

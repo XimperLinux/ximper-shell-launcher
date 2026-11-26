@@ -58,7 +58,7 @@ namespace XimperShellLauncher {
         public signal void drag_finished ();
         public signal void layout_changed ();
         public signal void layout_changing (bool active);
-        public signal void tile_activated (AppEntry entry);
+        public signal void tile_activated (Ximper.DesktopEntry entry);
         public signal void pin_requested (string desktop_id);
         public signal void unpin_requested (string desktop_id);
 

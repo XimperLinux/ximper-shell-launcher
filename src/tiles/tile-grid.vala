@@ -112,7 +112,7 @@ namespace XimperShellLauncher {
         }
 
         private Gtk.Popover? group_popover;
-        public signal void tile_activated (AppEntry entry);
+        public signal void tile_activated (Ximper.DesktopEntry entry);
         public signal void pin_requested (string desktop_id);
         public signal void unpin_requested (string desktop_id);
 
@@ -212,12 +212,13 @@ namespace XimperShellLauncher {
             }
             if (app.config.tile_mode == TileMode.ALL) {
                 var apps = app.app_provider.apps;
-                for (uint i = 0; i < apps.length; i++) {
-                    if (known.contains (apps[i].desktop_id)) continue;
+                for (uint i = 0; i < apps.get_n_items (); i++) {
+                    var entry = (Ximper.DesktopEntry) apps.get_item (i);
+                    if (known.contains (entry.desktop_id)) continue;
                     // Create a catalog shelf only when an unrepresented app
                     // needs it; never resurrect an emptied group otherwise.
                     if (default_index < 0) { default_index = (int) groups.length; groups.add (new GroupConfig ("")); }
-                    var tile = new TileConfig (apps[i].desktop_id, TileSize.SMALL);
+                    var tile = new TileConfig (entry.desktop_id, TileSize.SMALL);
                     tile.transient = true;
                     groups[default_index].tiles.add (tile);
                 }

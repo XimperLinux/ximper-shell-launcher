@@ -3,12 +3,13 @@ namespace XimperShellLauncher {
     public class Application : Adw.Application {
 
         public ConfigManager config { get; private set; }
-        public AppProvider app_provider { get; private set; }
+        public Ximper.AppCatalog app_provider { get; private set; }
         public LaunchHistory launch_history { get; private set; }
         public DockClient dock_client { get; private set; }
-        public CompositorHelper? compositor_helper { get; private set; }
+        public Ximper.Session session { get; private set; }
 
         private GridWindow? grid_window;
+        private bool pending_toggle;
         private LauncherDBusService? dbus_service;
         private GamepadController? gamepad;
 
@@ -63,21 +64,28 @@ namespace XimperShellLauncher {
             config = new ConfigManager ();
             config.load ();
 
-            app_provider = new AppProvider ();
-            app_provider.scan ();
+            app_provider = new Ximper.AppCatalog ();
 
             launch_history = new LaunchHistory ();
 
             dock_client = new DockClient ();
-            if (NiriHelper.is_available ()) {
-                compositor_helper = new NiriHelper ();
-            } else if (HyprlandHelper.is_available ()) {
-                compositor_helper = new HyprlandHelper ();
+            session = new Ximper.Session ();
+            if (session.supports (Ximper.Interest.OUTPUTS)) {
+                session.changed.connect (() => {
+                    if (pending_toggle) {
+                        pending_toggle = false;
+                        grid_window.toggle_menu ();
+                    }
+                });
+                session.start (Ximper.Interest.OUTPUTS);
             }
-            if (compositor_helper != null)
-                message ("Using %s compositor helper", compositor_helper.name);
 
             load_css ();
+        }
+
+        protected override void shutdown () {
+            session.stop ();
+            base.shutdown ();
         }
 
         protected override bool dbus_register (DBusConnection conn, string object_path) throws Error {
@@ -151,6 +159,11 @@ namespace XimperShellLauncher {
 
         public void toggle_grid () {
             if (grid_window == null) return;
+            if (session.supports (Ximper.Interest.OUTPUTS) && session.error_message == null &&
+                !(Ximper.Interest.OUTPUTS in session.snapshot.loaded)) {
+                pending_toggle = !pending_toggle;
+                return;
+            }
             grid_window.toggle_menu ();
         }
 
