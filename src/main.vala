@@ -15,17 +15,18 @@ int main (string[] args) {
     Intl.bind_textdomain_codeset (BuildConfig.GETTEXT_PACKAGE, "UTF-8");
     Intl.textdomain (BuildConfig.GETTEXT_PACKAGE);
 
+    if (args.length == 3 && args[1] == "--validate" && args[2] == "-") {
+        try { new XimperShellLauncher.ConfigManager ().load_config (false, "/dev/stdin"); return 0; }
+        catch (Error e) { printerr ("%s\n", e.message); return 1; }
+    }
     if (args.length == 2 && args[1] == "--describe") {
-        try {
-            var config = new XimperShellLauncher.ConfigManager ();
-            config.load_config (false);
-            bool running = Ximper.SessionBus.is_running ("ru.ximperlinux.shell.Launcher");
-            stdout.printf ("%s", XimperShellLauncher.describe_json (config, running));
-            return 0;
-        } catch (Error e) {
-            stderr.printf ("%s\n", e.message);
-            return 1;
-        }
+        var config = new XimperShellLauncher.ConfigManager ();
+        string? error = null;
+        try { config.load_config (false); }
+        catch (Error e) { error = e.message; }
+        bool running = Ximper.SessionBus.is_running ("ru.ximperlinux.shell.Launcher");
+        stdout.printf ("%s", XimperShellLauncher.describe_json (config, running, error));
+        return 0;
     }
 
     var app = new XimperShellLauncher.Application ();

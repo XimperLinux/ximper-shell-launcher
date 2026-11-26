@@ -64,10 +64,10 @@ namespace XimperShellLauncher {
             }
         }
 
-        public void load_config (bool persist) throws Error {
+        public void load_config (bool persist, string? path = null) throws Error {
             // Parse and migrate privately: failures must not mutate the live object.
             var candidate = new ConfigManager ();
-            candidate.read_config (persist);
+            candidate.read_config (persist, path);
             replace_with (candidate);
         }
 
@@ -91,22 +91,30 @@ namespace XimperShellLauncher {
             thaw_notify ();
         }
 
-        private void read_config (bool persist) throws Error {
+        private void read_config (bool persist, string? path) throws Error {
             reset_to_defaults ();
             legacy_document = null;
-            string source = config_file;
-            if (!FileUtils.test (source, FileTest.EXISTS)) {
+            string source = path ?? config_file;
+            if (!FileUtils.test (source, FileTest.EXISTS | FileTest.IS_SYMLINK)) {
                 var legacy = Path.build_filename (Environment.get_user_config_dir (), "ximper-shell", "tile-menu", "config.json");
                 if (FileUtils.test (legacy, FileTest.EXISTS)) source = legacy;
             }
-            if (!FileUtils.test (source, FileTest.EXISTS)) {
+            if (!FileUtils.test (source, FileTest.EXISTS | FileTest.IS_SYMLINK)) {
                 baseline = null;
                 create_default (persist);
                 return;
             }
 
             {
-                var root = source_file.read (source).get_object ();
+                var document = source_file.read (source);
+                var root = document.get_object ();
+                var shape = new ConfigManager ().snapshot ();
+                var collections = Json.from_string ("""{"output":[""],"groups":[{"name":"","tiles":[{"desktop_id":"","size":"","folder_name":"","folder_items":[""]}]}],"search":{"providers":[{"id":"","enabled":false}]},"monitor_index":0,"wofi_width":0,"wofi_height":0}""").get_object ();
+                foreach (var key in collections.get_members ())
+                    shape.get_object ().set_member (key, collections.get_member (key).copy ());
+                if (root.has_member ("layer") && root.get_member ("layer").get_value_type () == typeof (int64))
+                    shape.get_object ().set_int_member ("layer", 0);
+                Ximper.ConfigSource.check_shape (document, shape);
                 if (source != config_file) legacy_document = root;
                 bool config_migrated = source != config_file;
                 sidebar = SidebarConfig.read (SidebarConfig.member (root, "sidebar"));
@@ -126,9 +134,9 @@ namespace XimperShellLauncher {
                 if (root.has_member ("layer")) {
                     var layer_node = root.get_member ("layer");
                     if (layer_node.get_value_type () == typeof (string))
-                        layer = LayerShellHelper.normalize_layer_name (layer_node.get_string ());
+                        layer = XimperGtk.Display.layer_name (layer_node.get_string (), "overlay");
                     else {
-                        layer = LayerShellHelper.layer_name_from_legacy ((int) layer_node.get_int ());
+                        layer = XimperGtk.Display.layer_from_index ((int) layer_node.get_int ());
                         config_migrated = true;
                     }
                 }
@@ -379,7 +387,7 @@ namespace XimperShellLauncher {
             builder.set_member_name ("tile_square_labels");
             builder.add_boolean_value (tile_square_labels);
             builder.set_member_name ("layer");
-            builder.add_string_value (LayerShellHelper.normalize_layer_name (layer));
+            builder.add_string_value (XimperGtk.Display.layer_name (layer, "overlay"));
             builder.set_member_name ("launcher_mode");
             builder.add_string_value (launcher_mode.to_string ());
             builder.set_member_name ("tile_mode");
@@ -525,9 +533,7 @@ namespace XimperShellLauncher {
                     if (migrating && latest.has_member (key) &&
                         (!baseline.has_member (key) ||
                          !latest.get_member (key).equal (baseline.get_member (key)))) continue;
-                    if (exists && baseline != null && baseline.has_member (key)
-                        && baseline.get_member (key).equal (value)) continue;
-                    latest.set_member (key, value.copy ());
+                    Ximper.ConfigTransaction.merge_member (latest, key, value, exists ? baseline : null);
                 }
             });
             baseline = current;

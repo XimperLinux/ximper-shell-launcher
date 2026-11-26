@@ -2,26 +2,6 @@ namespace XimperShellLauncher {
 
     public class LayerShellHelper {
 
-        public static string normalize_layer_name (string value) {
-            switch (value) {
-                case "background":
-                case "bottom":
-                case "top":
-                case "overlay":
-                    return value;
-                default:
-                    return "overlay";
-            }
-        }
-
-        public static string layer_name_from_legacy (int value) {
-            switch (value.clamp (0, 3)) {
-                case 0: return "background";
-                case 1: return "bottom";
-                case 2: return "top";
-                default: return "overlay";
-            }
-        }
 
         public static void setup_overlay (Gtk.Window window, GtkLayerShell.Layer layer) {
             GtkLayerShell.init_for_window (window);

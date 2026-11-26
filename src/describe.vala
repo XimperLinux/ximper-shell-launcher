@@ -1,14 +1,19 @@
 namespace XimperShellLauncher {
 
-    public string describe_json (ConfigManager config, bool running = true) {
+    public string describe_json (ConfigManager config, bool running = true, string? error = null) {
         var provider_manager = new SearchProviderManager (config);
         provider_manager.scan_providers (true);
 
         var description = new Ximper.ComponentDescription (1, config.source_file);
         description.use_locked_json ();
+        description.document.set_boolean_member ("validate_stdin", true);
         description.runtime.set_boolean_member ("running", running);
-        description.document.set_member ("config", config.snapshot (true));
-        description.set_initial_config (config.initial_document ());
+        if (error == null) {
+            description.set_config (config.snapshot (true));
+            description.set_initial_config (config.initial_document ());
+        } else {
+            description.config_error (error);
+        }
         var providers = new Json.Builder ();
         add_search_provider_array (providers, provider_manager.providers);
         description.metadata.set_member ("search_providers", providers.get_root ());
