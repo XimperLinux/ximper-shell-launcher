@@ -170,12 +170,16 @@ namespace XimperShellLauncher {
             config.tile_square_labels = name == "8.1" || name == "10";
             config.group_layout = name == "8.1" ? GroupLayout.HORIZONTAL : GroupLayout.VERTICAL;
             config.tile_mode = folders ? TileMode.ALL : TileMode.PINNED;
-            config.launcher_mode = name == "10" ? LauncherMode.COMBINED : name == "wofi" ? LauncherMode.WOFI : LauncherMode.TILES;
-            config.window_mode = name == "10" || name == "wofi" ? WindowMode.FLOATING : WindowMode.FULLSCREEN;
-            if (name == "10" || name == "wofi") {
-                config.floating_position = name == "10" ? FloatingPosition.BOTTOM_LEFT : FloatingPosition.CENTER;
-                config.floating_width = name == "10" ? 1000 : 640;
-                config.floating_height = name == "10" ? 760 : 520;
+            if (name == "wofi") {
+                config.apply_wofi_preset_settings ();
+            } else {
+                config.launcher_mode = name == "10" ? LauncherMode.COMBINED : LauncherMode.TILES;
+                config.window_mode = name == "10" ? WindowMode.FLOATING : WindowMode.FULLSCREEN;
+            }
+            if (name == "10") {
+                config.floating_position = FloatingPosition.BOTTOM_LEFT;
+                config.floating_width = 1000;
+                config.floating_height = 760;
                 config.floating_margin = 16;
                 config.floating_x = 0;
                 config.floating_y = 0;

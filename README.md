@@ -125,7 +125,9 @@ Merge the settings you need into your existing file; replacing the whole file ca
 }
 ```
 
-| Setting | Default | Meaning |
+With no Launcher config (including the legacy `tile-menu` config), the first launch uses the built-in `wofi` list mode in a centered 640 × 550 px floating window, with search focused. The standalone wofi config is not read. Missing fields in an existing Launcher config retain the defaults in the table below.
+
+| Setting | Default in an existing config | Meaning |
 |---|---|---|
 | `launcher_mode` | `"tiles"` | `tiles`, `wofi` (list), or `combined` |
 | `tile_mode` | `"all"` | `all` applications or only launcher `pinned` entries |

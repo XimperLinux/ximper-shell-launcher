@@ -100,6 +100,9 @@ namespace XimperShellLauncher {
                 if (FileUtils.test (legacy, FileTest.EXISTS)) source = legacy;
             }
             if (!FileUtils.test (source, FileTest.EXISTS | FileTest.IS_SYMLINK)) {
+                // Keep historical fallbacks for fields missing from existing configs.
+                apply_wofi_preset_settings ();
+                floating_height = 550;
                 baseline = null;
                 create_default (persist);
                 return;
@@ -268,6 +271,19 @@ namespace XimperShellLauncher {
                     save_changes (true);
                 }
             }
+        }
+
+        internal void apply_wofi_preset_settings () {
+            launcher_mode = LauncherMode.WOFI;
+            window_mode = WindowMode.FLOATING;
+            floating_position = FloatingPosition.CENTER;
+            floating_width = 640;
+            floating_height = 520;
+            floating_margin = 16;
+            floating_x = 0;
+            floating_y = 0;
+            floating_x_percent = 50;
+            floating_y_percent = 50;
         }
 
         private void reset_to_defaults () {
