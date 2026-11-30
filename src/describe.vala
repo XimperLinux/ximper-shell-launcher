@@ -60,6 +60,7 @@ namespace XimperShellLauncher {
         schema.text ("window_mode", "Window mode", "floating", { "floating", "fullscreen" }
         );
         schema.boolean ("close_on_focus_loss", "Close on focus loss", true);
+        schema.boolean ("close_on_outside_click", "Close on outside click instead of focus loss", false);
         schema.text ("floating_position", "Floating window position", "custom",
             { "custom", "top-left", "top", "top-right", "left", "center", "right",
               "bottom-left", "bottom", "bottom-right" }

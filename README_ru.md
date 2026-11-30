@@ -146,6 +146,7 @@ ximper-shell-launcher --preset 8.1 --toggle
 | `layer` | `"overlay"` | Слой окна: `background`, `bottom`, `top`, `overlay` |
 | `window_mode` | `"floating"` | `floating` или `fullscreen` |
 | `close_on_focus_loss` | `true` | Скрывать плавающее меню при потере фокуса |
+| `close_on_outside_click` | `true` в Wofi, иначе `false` | Только для плавающего меню: закрывать по основному клику снаружи, а не при потере фокуса. Клик перехватывается в рабочей области монитора с меню; другие мониторы и зарезервированные панелями области не покрываются |
 | `floating_position` | `"custom"` | `custom`, `center`, `top`, `bottom`, `left`, `right` или углы `top-left`, `top-right`, `bottom-left`, `bottom-right` |
 | `floating_margin` | `16` | Отступ от края для готовых положений, в пикселях |
 | `floating_width` / `floating_height` | `1120` / `880` | Ширина 320–4096 px, высота 240–4096 px; дополнительно ограничиваются доступной областью экрана |

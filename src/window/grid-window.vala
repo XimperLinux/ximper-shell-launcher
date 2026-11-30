@@ -35,7 +35,7 @@ namespace XimperShellLauncher {
             var surface = get_surface ();
             if (surface != null) {
                 if (!desired_open) surface.set_input_region (new Cairo.Region ());
-                else if (transition.hosted) {
+                else if (transition.hosted && !outside_click_enabled ()) {
                     var rect = transition.menu_rect;
                     Cairo.RectangleInt input = { rect.x, rect.y, rect.width, rect.height };
                     surface.set_input_region (new Cairo.Region.rectangle (input));
@@ -597,6 +597,36 @@ namespace XimperShellLauncher {
                 }
             });
             ((Gtk.Widget) this).add_controller (gesture);
+
+            // Like NC's Control Center, catch a complete primary click on
+            // the transparent part of the same layer surface as the menu.
+            var outside = new Gtk.GestureClick ();
+            outside.button = Gdk.BUTTON_PRIMARY;
+            outside.exclusive = true;
+            outside.set_propagation_phase (Gtk.PropagationPhase.CAPTURE);
+            outside.pressed.connect ((n, x, y) => {
+                outside_click_started = is_outside_menu (x, y);
+            });
+            outside.released.connect ((n, x, y) => {
+                bool close = outside_click_started && is_outside_menu (x, y);
+                outside_click_started = false;
+                if (close) close_grid ();
+            });
+            outside.cancel.connect (() => { outside_click_started = false; });
+            ((Gtk.Widget) this).add_controller (outside);
+        }
+
+        private bool outside_click_started;
+
+        private bool outside_click_enabled () {
+            return app.config.window_mode == WindowMode.FLOATING && app.config.close_on_outside_click;
+        }
+
+        private bool is_outside_menu (double x, double y) {
+            if (!interactive || !outside_click_enabled ()) return false;
+            Graphene.Rect bounds;
+            return toast_overlay.compute_bounds (this, out bounds) &&
+                !bounds.contains_point (Graphene.Point () { x = (float) x, y = (float) y });
         }
 
         private void setup_config_updates () {
@@ -649,7 +679,7 @@ namespace XimperShellLauncher {
                     focus_leave_armed = true;
                     return;
                 }
-                if (!focus_leave_armed || !app.config.close_on_focus_loss) return;
+                if (outside_click_enabled () || !focus_leave_armed || !app.config.close_on_focus_loss) return;
                 if (app.config.window_mode != WindowMode.FLOATING) return;
                 close_grid ();
             });
@@ -674,7 +704,7 @@ namespace XimperShellLauncher {
                                                    out floating_margin);
 
             bool host = effective_mode == WindowMode.FLOATING &&
-                (app.config.animation_open.effect == AnimationEffect.SLIDE ||
+                (outside_click_enabled () || app.config.animation_open.effect == AnimationEffect.SLIDE ||
                  app.config.animation_hide.effect == AnimationEffect.SLIDE);
             bool custom = app.config.floating_position == FloatingPosition.CUSTOM;
             transition.configure_host (host,
@@ -758,6 +788,7 @@ namespace XimperShellLauncher {
         private void close_grid () {
             action_sidebar.cancel_pending ();
             focus_leave_armed = false;
+            outside_click_started = false;
             if (!desired_open) return;
             desired_open = false;
             interactive = false;

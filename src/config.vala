@@ -20,6 +20,10 @@ namespace XimperShellLauncher {
         public AppListSort search_sort { get; set; default = AppListSort.RELEVANCE; }
         public WindowMode window_mode { get; set; default = WindowMode.FLOATING; }
         public bool close_on_focus_loss { get; set; default = true; }
+        private bool? outside_click_override;
+        public bool close_on_outside_click {
+            get { return outside_click_override != null ? (bool) outside_click_override : launcher_mode == LauncherMode.WOFI; }
+        }
         public FloatingPosition floating_position { get; set; default = FloatingPosition.CUSTOM; }
         public int floating_margin { get; set; default = 16; }
         public int floating_x { get; set; default = 0; }
@@ -79,6 +83,7 @@ namespace XimperShellLauncher {
                 candidate.get_property (property.name, ref value);
                 set_property (property.name, value);
             }
+            outside_click_override = candidate.outside_click_override;
             sidebar = candidate.sidebar;
             animation_open = candidate.animation_open;
             animation_hide = candidate.animation_hide;
@@ -161,6 +166,8 @@ namespace XimperShellLauncher {
                     window_mode = WindowMode.from_string (root.get_string_member ("window_mode"));
                 if (root.has_member ("close_on_focus_loss"))
                     close_on_focus_loss = root.get_boolean_member ("close_on_focus_loss");
+                if (root.has_member ("close_on_outside_click"))
+                    outside_click_override = root.get_boolean_member ("close_on_outside_click");
                 if (root.has_member ("floating_position"))
                     floating_position = FloatingPosition.from_string (root.get_string_member ("floating_position"));
                 if (root.has_member ("floating_margin"))
@@ -305,6 +312,7 @@ namespace XimperShellLauncher {
             search_sort = AppListSort.RELEVANCE;
             window_mode = WindowMode.FLOATING;
             close_on_focus_loss = true;
+            outside_click_override = null;
             floating_position = FloatingPosition.CUSTOM;
             floating_margin = 16;
             floating_x = 0;
@@ -326,6 +334,7 @@ namespace XimperShellLauncher {
 
         public Json.Node initial_document () {
             var node = snapshot ();
+            if (outside_click_override == null) node.get_object ().remove_member ("close_on_outside_click");
             if (legacy_document != null) {
                 foreach (var key in legacy_document.get_members ()) {
                     if (!node.get_object ().has_member (key))
@@ -422,6 +431,8 @@ namespace XimperShellLauncher {
             builder.add_string_value (window_mode.to_string ());
             builder.set_member_name ("close_on_focus_loss");
             builder.add_boolean_value (close_on_focus_loss);
+            builder.set_member_name ("close_on_outside_click");
+            builder.add_boolean_value (close_on_outside_click);
             builder.set_member_name ("floating_position");
             builder.add_string_value (floating_position.to_string ());
             builder.set_member_name ("floating_margin");
@@ -542,6 +553,8 @@ namespace XimperShellLauncher {
             Ximper.ConfigTransaction.update_with_initial (source_file, Json.from_string ("{}"), (latest) => {
                 bool exists = FileUtils.test (config_file, FileTest.EXISTS);
                 current = (exists ? snapshot () : initial_document ()).get_object ();
+                // Keep the mode-dependent default implicit across saves and preset switches.
+                if (outside_click_override == null) current.remove_member ("close_on_outside_click");
                 foreach (var key in current.get_members ()) {
                     var value = current.get_member (key);
                     // On concurrent first launch, retain fields already initialized on disk.
