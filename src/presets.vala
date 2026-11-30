@@ -171,7 +171,7 @@ namespace XimperShellLauncher {
             config.group_layout = name == "8.1" ? GroupLayout.HORIZONTAL : GroupLayout.VERTICAL;
             config.tile_mode = folders ? TileMode.ALL : TileMode.PINNED;
             if (name == "wofi") {
-                config.apply_wofi_preset_settings ();
+                config.apply_wofi_preset_settings (true);
             } else {
                 config.launcher_mode = name == "10" ? LauncherMode.COMBINED : LauncherMode.TILES;
                 config.window_mode = name == "10" ? WindowMode.FLOATING : WindowMode.FULLSCREEN;

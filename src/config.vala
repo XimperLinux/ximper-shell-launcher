@@ -21,6 +21,7 @@ namespace XimperShellLauncher {
         public WindowMode window_mode { get; set; default = WindowMode.FLOATING; }
         public bool close_on_focus_loss { get; set; default = true; }
         private bool? outside_click_override;
+        private bool apply_outside_click_preset;
         public bool close_on_outside_click {
             get { return outside_click_override != null && (bool) outside_click_override; }
         }
@@ -280,9 +281,10 @@ namespace XimperShellLauncher {
             }
         }
 
-        internal void apply_wofi_preset_settings () {
+        internal void apply_wofi_preset_settings (bool explicit_preset = false) {
             launcher_mode = LauncherMode.WOFI;
-            if (outside_click_override == null) outside_click_override = true;
+            if (explicit_preset || outside_click_override == null) outside_click_override = true;
+            apply_outside_click_preset = explicit_preset;
             window_mode = WindowMode.FLOATING;
             floating_position = FloatingPosition.CENTER;
             floating_width = 640;
@@ -558,8 +560,14 @@ namespace XimperShellLauncher {
                 if (outside_click_override == null) current.remove_member ("close_on_outside_click");
                 foreach (var key in current.get_members ()) {
                     var value = current.get_member (key);
-                    // A preset only seeds this setting; a concurrent explicit choice wins.
-                    if (key == "close_on_outside_click" && latest.has_member (key)) continue;
+                    if (key == "close_on_outside_click") {
+                        // Only an explicit Wofi preset may replace the on-disk value.
+                        if (apply_outside_click_preset) {
+                            latest.set_member (key, value.copy ());
+                            continue;
+                        }
+                        if (latest.has_member (key)) continue;
+                    }
                     // On concurrent first launch, retain fields already initialized on disk.
                     if (baseline == null && latest.has_member (key)) continue;
                     if (migrating && latest.has_member (key) &&
@@ -569,6 +577,7 @@ namespace XimperShellLauncher {
                 }
             });
             baseline = current;
+            apply_outside_click_preset = false;
         }
 
         public bool is_search_provider_enabled (string id) {

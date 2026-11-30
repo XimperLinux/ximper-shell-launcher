@@ -142,7 +142,7 @@ With no Launcher config (including the legacy `tile-menu` config), the first lau
 | `tile_square_labels` | `false` | Show centered application names on small square tiles, up to two lines |
 | `window_mode` | `"floating"` | `floating` or `fullscreen` |
 | `close_on_focus_loss` | `true` | Close a floating menu when it loses focus |
-| `close_on_outside_click` | `false` | The Wofi preset (also used on first launch) sets this to `true` if absent. Changing `launcher_mode` does not change it. Floating only: close on a primary click outside the menu instead of on focus loss. The click is consumed in the usable area of the menu's monitor; other monitors and areas reserved by panels are not covered |
+| `close_on_outside_click` | `false` | First launch seeds `true`; applying `--preset wofi` explicitly sets `true` even if it was `false`. Changing `launcher_mode` does not change it. Floating only: close on a primary click outside the menu instead of on focus loss. The click is consumed in the usable area of the menu's monitor; other monitors and areas reserved by panels are not covered |
 | `floating_position` | `"custom"` | `custom`, `center`, `top`, `bottom`, `left`, `right`, or a corner such as `bottom-left` |
 | `floating_margin` | `16` | Edge margin for fixed positions, in pixels |
 | `floating_width` / `floating_height` | `1120` / `880` | Width 320–4096 px, height 240–4096 px; additionally limited by the available screen area |
