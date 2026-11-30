@@ -22,7 +22,7 @@ namespace XimperShellLauncher {
         public bool close_on_focus_loss { get; set; default = true; }
         private bool? outside_click_override;
         public bool close_on_outside_click {
-            get { return outside_click_override != null ? (bool) outside_click_override : launcher_mode == LauncherMode.WOFI; }
+            get { return outside_click_override != null && (bool) outside_click_override; }
         }
         public FloatingPosition floating_position { get; set; default = FloatingPosition.CUSTOM; }
         public int floating_margin { get; set; default = 16; }
@@ -282,6 +282,7 @@ namespace XimperShellLauncher {
 
         internal void apply_wofi_preset_settings () {
             launcher_mode = LauncherMode.WOFI;
+            if (outside_click_override == null) outside_click_override = true;
             window_mode = WindowMode.FLOATING;
             floating_position = FloatingPosition.CENTER;
             floating_width = 640;
@@ -553,10 +554,12 @@ namespace XimperShellLauncher {
             Ximper.ConfigTransaction.update_with_initial (source_file, Json.from_string ("{}"), (latest) => {
                 bool exists = FileUtils.test (config_file, FileTest.EXISTS);
                 current = (exists ? snapshot () : initial_document ()).get_object ();
-                // Keep the mode-dependent default implicit across saves and preset switches.
+                // Persist the Wofi preset value, but not the general fallback.
                 if (outside_click_override == null) current.remove_member ("close_on_outside_click");
                 foreach (var key in current.get_members ()) {
                     var value = current.get_member (key);
+                    // A preset only seeds this setting; a concurrent explicit choice wins.
+                    if (key == "close_on_outside_click" && latest.has_member (key)) continue;
                     // On concurrent first launch, retain fields already initialized on disk.
                     if (baseline == null && latest.has_member (key)) continue;
                     if (migrating && latest.has_member (key) &&
