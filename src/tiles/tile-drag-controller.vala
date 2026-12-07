@@ -80,7 +80,7 @@ namespace XimperShellLauncher {
         private int anchor_h;
         public bool busy { get { return local_drag || hovering || finishing; } }
 
-        public TileDragController (TileBoard board, Application app, TileModel model, GridPacker packer) {
+        public TileDragController (TileBoard board, Application app, TileModel model, GridPacker packer, bool editable = true) {
             this.board = board;
             this.app = app;
             this.model = model;
@@ -133,7 +133,7 @@ namespace XimperShellLauncher {
                 if (!self.local_drag) self.finish_drag ();
                 return true;
             });
-            board.add_controller (target);
+            if (editable) board.add_controller (target);
         }
 
         public void begin_source (Gtk.Widget widget, string id) {
@@ -714,7 +714,7 @@ namespace XimperShellLauncher {
             disposed = true;
             if (animation != null) animation.pause ();
             animation = null;
-            if (board != null) board.remove_controller (target);
+            if (board != null && target.get_widget () == board) board.remove_controller (target);
             clear_committed_preview ();
             source_paintable = null;
             if (gap.get_parent () != null) gap.unparent ();

@@ -21,6 +21,7 @@ namespace XimperShellLauncher {
                 flags: ApplicationFlags.HANDLES_COMMAND_LINE
             );
             options = {
+                { "dmenu", 0, 0, OptionArg.NONE, null, _("Choose an item from standard input"), null },
                 { "toggle", 't', 0, OptionArg.NONE, null, _("Toggle the application launcher"), null },
                 { "reload", 0, 0, OptionArg.NONE, null, _("Reload configuration from disk"), null },
                 {
@@ -45,6 +46,8 @@ namespace XimperShellLauncher {
         }
 
         protected override int handle_local_options (VariantDict options) {
+            if (options.contains ("dmenu")) return run_dmenu ();
+
             // Runs before registration/startup: invalid requests cannot create config.
             string? error = preset_option_error (options);
             if (error != null) {
@@ -56,6 +59,52 @@ namespace XimperShellLauncher {
                 return 0;
             }
             return -1;
+        }
+
+        private int run_dmenu () {
+            Dmenu choices;
+            config = new ConfigManager ();
+            try {
+                config.load_config (false);
+                choices = new Dmenu ();
+            } catch (Error error) {
+                stderr.printf ("dmenu: %s\n", error.message);
+                return 1;
+            }
+            if (choices.items.length == 0) return 1;
+            if (!Gtk.init_check () || !GtkLayerShell.is_supported ()) {
+                stderr.printf ("dmenu: %s\n", _("A Wayland display with layer-shell is required"));
+                return 1;
+            }
+            Adw.init ();
+            load_css ();
+            var loop = new MainLoop ();
+            session = new Ximper.Session ();
+            var display = Gdk.Display.get_default ();
+            if (display.get_monitors ().get_n_items () > 1 && session.supports (Ximper.Interest.OUTPUTS)) {
+                ulong ready = session.changed.connect (() => loop.quit ());
+                var timeout = new TimeoutSource (250);
+                timeout.set_callback (() => { loop.quit (); return Source.REMOVE; });
+                timeout.attach (null);
+                session.start (Ximper.Interest.OUTPUTS);
+                if (!(Ximper.Interest.OUTPUTS in session.snapshot.loaded)) loop.run ();
+                timeout.destroy ();
+                session.disconnect (ready);
+            }
+            var window = new GridWindow (this, choices);
+            string? selected = null;
+            choices.selected.connect (title => selected = title);
+            ulong visibility_handler = window.notify["visible"].connect (() => {
+                if (!window.visible) loop.quit ();
+            });
+            window.open_grid ();
+            if (window.visible) loop.run ();
+            window.disconnect (visibility_handler);
+            window.destroy ();
+            session.stop ();
+            if (selected == null) return 1;
+            stdout.printf ("%s\n", selected);
+            return 0;
         }
 
         protected override void startup () {

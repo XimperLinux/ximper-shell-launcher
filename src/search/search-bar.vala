@@ -11,21 +11,25 @@ namespace XimperShellLauncher {
         private AppListSort browse_sort = AppListSort.RELEVANCE;
         private const uint DEBOUNCE_MS = 200;
 
+        private Dmenu? choices;
         public signal void result_activated ();
         // This signal describes the query, not whether the all-apps list is visible.
         public signal void search_changed (bool is_searching);
 
-        public SearchBar (Application app) {
+        internal SearchBar (Application app, Dmenu? choices = null) {
             Object (orientation: Gtk.Orientation.VERTICAL, spacing: 12);
             this.app = app;
+            this.choices = choices;
             add_css_class ("search-bar-container");
-            provider_manager = new SearchProviderManager (app.config);
-            if (app.config.search_providers_enabled) provider_manager.scan_providers ();
+            if (choices == null) {
+                provider_manager = new SearchProviderManager (app.config);
+                if (app.config.search_providers_enabled) provider_manager.scan_providers ();
+            }
             var clamp = new Adw.Clamp ();
             clamp.maximum_size = 600;
             clamp.margin_top = clamp.margin_start = clamp.margin_end = 24;
             search_entry = new Gtk.SearchEntry ();
-            search_entry.placeholder_text = _("Search applications…");
+            search_entry.placeholder_text = choices == null ? _("Search applications…") : _("Search items…");
             search_entry.add_css_class ("search-entry");
             search_entry.hexpand = true;
             // Switch content and cancel stale work immediately, before debounce.
@@ -40,7 +44,7 @@ namespace XimperShellLauncher {
             loading_indicator.margin_start = loading_indicator.margin_end = 24;
             search_overlay.add_overlay (loading_indicator);
             append (search_overlay);
-            results_widget = new ApplicationList (app);
+            results_widget = new ApplicationList (app, choices != null);
             results_widget.loading_changed.connect (loading_indicator.set_loading);
             results_widget.item_activated.connect (activate_item);
             results_widget.action_activated.connect (() => result_activated ());
@@ -59,6 +63,11 @@ namespace XimperShellLauncher {
 
         private void debounce_search () {
             cancel_search ();
+            if (choices != null) {
+                show_choices ();
+                search_changed (is_searching ());
+                return;
+            }
             bool searching = is_searching ();
             results_widget.set_pending (searching);
             search_changed (searching);
@@ -71,6 +80,20 @@ namespace XimperShellLauncher {
                 perform_search.begin ();
                 return Source.REMOVE;
             });
+        }
+
+        private void show_choices () {
+            string query = search_entry.text.strip ().casefold ();
+            var matches = new GenericArray<MenuItem> ();
+            foreach (var choice in choices.items)
+                if (choice.search_text.contains (query)) matches.add (choice);
+            if (query != "" && app.config.search_sort == AppListSort.ALPHABETICAL)
+                matches.sort ((a, b) => a.title.casefold ().collate (b.title.casefold ()));
+            var section = new GLib.ListStore (typeof (ApplicationListItem));
+            foreach (var choice in matches) section.append (new ApplicationListItem.choice (choice));
+            var sections = new GLib.ListStore (typeof (GLib.ListModel));
+            sections.append (section);
+            results_widget.replace_sections (sections);
         }
 
         private void show_browse_results () {
@@ -134,7 +157,9 @@ namespace XimperShellLauncher {
         }
 
         private void activate_item (ApplicationListItem item) {
-            if (item.app_entry != null) {
+            if (choices != null) {
+                choices.selected (item.title);
+            } else if (item.app_entry != null) {
                 if (item.app_entry.launch (Gdk.Display.get_default ()?.get_app_launch_context ())) app.launch_history.record_launch (item.app_entry.desktop_id);
                 result_activated ();
             } else if (item.provider_result != null) {
@@ -176,6 +201,10 @@ namespace XimperShellLauncher {
             cancel_search ();
             search_entry.text = "";
             cancel_search ();
+            if (choices != null) {
+                show_choices ();
+                return;
+            }
             provider_manager.reset_search ();
             show_browse_results ();
             search_changed (false);
@@ -184,6 +213,10 @@ namespace XimperShellLauncher {
         public void refresh () {
             cancel_search ();
             results_widget.set_pending (is_searching ());
+            if (choices != null) {
+                show_choices ();
+                return;
+            }
             provider_manager.reset_search ();
             search_changed (is_searching ());
             if (is_searching ()) perform_search.begin ();

@@ -14,6 +14,7 @@ grid_deps = [
 grid_sources = files(
   'config.vapi',
   'main.vala',
+  'dmenu/menu.vala',
   'application.vala',
   'presets.vala',
   'config.vala',

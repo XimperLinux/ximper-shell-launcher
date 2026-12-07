@@ -6,6 +6,9 @@ namespace XimperShellLauncher {
         public TileSize tile_size { get; set; }
         public Gtk.Widget? content_widget { get; set; default = null; }
 
+        private MenuItem? choice;
+        private Dmenu? chooser;
+
         private Gtk.Box content_box;
         private Gtk.Image icon_image;
         private Gtk.Label? name_label;
@@ -27,21 +30,35 @@ namespace XimperShellLauncher {
 
         public Tile (Ximper.DesktopEntry entry, TileSize size, int cell_px = 64,
                      int icon_px = 0, bool show_square_labels = false) {
-            configured_icon_size = icon_px;
-            square_labels = show_square_labels;
             this.app_entry = entry;
-            this.tile_size = size;
+            setup_tile (entry.name, size, cell_px, icon_px, show_square_labels);
+        }
 
+        internal Tile.choice_item (Dmenu chooser, MenuItem item, TileSize size, int cell_px, int icon_px, bool labels) {
+            this.chooser = chooser;
+            choice = item;
+            setup_tile (item.title, size, cell_px, icon_px, labels);
+            if (item.description != null) tooltip_text = item.title + "\n" + item.description;
+        }
+
+        private void setup_tile (string title, TileSize size, int cell_px, int icon_px, bool labels) {
+            configured_icon_size = icon_px;
+            square_labels = labels;
             add_css_class ("tile");
             focusable = true;
 
-            build_ui ();
+            build_ui (title);
             apply_size (size, cell_px);
             setup_click ();
-            setup_drag ();
+            if (choice == null) setup_drag ();
         }
 
-        private void build_ui () {
+        internal void activate_tile () {
+            if (choice != null) chooser.selected (choice.title);
+            else tile_activated (app_entry);
+        }
+
+        private void build_ui (string title) {
             content_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 4);
             content_box.halign = Gtk.Align.CENTER;
             content_box.valign = Gtk.Align.CENTER;
@@ -53,14 +70,14 @@ namespace XimperShellLauncher {
             icon_image.halign = Gtk.Align.CENTER;
             content_box.append (icon_image);
 
-            name_label = new Gtk.Label (app_entry.name);
+            name_label = new Gtk.Label (title);
             name_label.add_css_class ("tile-name");
             name_label.ellipsize = Pango.EllipsizeMode.END;
             name_label.max_width_chars = 12;
             content_box.append (name_label);
 
             append (content_box);
-            tooltip_text = app_entry.name;
+            tooltip_text = title;
         }
 
         private void setup_click () {
@@ -71,9 +88,11 @@ namespace XimperShellLauncher {
                     hide_context_menu ();
                     return;
                 }
-                tile_activated (app_entry);
+                activate_tile ();
             });
             add_owned_controller (gesture);
+
+            if (choice != null) return;
 
             // Right click
             var rmb = new Gtk.GestureClick ();
@@ -296,7 +315,7 @@ namespace XimperShellLauncher {
             int actual_size = icon_image.pixel_size;
             if (actual_size != loaded_icon_size) {
                 loaded_icon_size = actual_size;
-                IconLoader.set_image_icon (icon_image, app_entry.icon,
+                IconLoader.set_image_icon (icon_image, choice == null ? app_entry.icon : choice.icon,
                     actual_size, true);
             }
         }

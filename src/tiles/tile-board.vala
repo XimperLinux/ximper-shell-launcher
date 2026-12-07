@@ -58,12 +58,15 @@ namespace XimperShellLauncher {
         public signal void drag_finished ();
         public signal void layout_changed ();
         public signal void layout_changing (bool active);
+        private Dmenu? choices;
         public signal void tile_activated (Ximper.DesktopEntry entry);
         public signal void pin_requested (string desktop_id);
         public signal void unpin_requested (string desktop_id);
 
-        public TileBoard (Application app, GenericArray<TileConfig> configs, int initial_viewport_height = 160) {
+        internal TileBoard (Application app, GenericArray<TileConfig> configs, int initial_viewport_height = 160,
+                            Dmenu? choices = null) {
             this.app = app;
+            this.choices = choices;
             this.viewport_height = int.max (8, initial_viewport_height);
             this.model = new TileModel (configs);
             this.packer = new GridPacker ();
@@ -75,10 +78,10 @@ namespace XimperShellLauncher {
             vexpand = true;
             focusable = true;
 
-            model.purge_missing (app.app_provider);
+            if (choices == null) model.purge_missing (app.app_provider);
 
             setup_keyboard ();
-            drag_controller = new TileDragController (this, app, model, packer);
+            drag_controller = new TileDragController (this, app, model, packer, choices == null);
             compute_initial_layout ();
             rebuild ();
         }
@@ -175,7 +178,9 @@ namespace XimperShellLauncher {
 
                 bool below = is_below_folder (cell.row, cell.row + cell.row_span);
 
-                Gtk.Widget? widget = create_grid_widget (tc, cell.row);
+                Gtk.Widget? widget = choices == null ? create_grid_widget (tc, cell.row) :
+                    new Tile.choice_item (choices, choices.items[cell.config_index], tc.size, packer.cell_size,
+                        app.config.tile_icon_size, app.config.tile_square_labels);
                 if (widget == null) continue;
 
                 widget.set_parent (this);
@@ -799,7 +804,7 @@ namespace XimperShellLauncher {
 
             var widget = placements[idx].widget;
             if (widget is Tile) {
-                ((Tile) widget).tile_activated (((Tile) widget).app_entry);
+                ((Tile) widget).activate_tile ();
                 return true;
             } else if (widget is FolderTile) {
                 ((FolderTile) widget).folder_clicked ((FolderTile) widget);

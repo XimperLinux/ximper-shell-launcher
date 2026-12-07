@@ -29,6 +29,29 @@ ximper-shell-launcher --list-presets # List ready-made layouts
 
 Starting the launcher without options creates a hidden menu. Add it to your compositor's session startup and bind `ximper-shell-launcher --toggle` to a key. Autostart files and keybindings are not installed automatically. Commands control the already running launcher when there is one.
 
+### Choose an item from a script
+
+```sh
+printf '%s\n' 'Laptop screen' 'External monitor' | ximper-shell-launcher --dmenu
+printf 'External monitor\0icon\037video-display-symbolic\037description\037Samsung · HDMI-A-1\n' |
+  ximper-shell-launcher --dmenu
+```
+
+Pass one UTF-8 title per line. Optional row fields start after NUL (`\0`)
+and use ASCII Unit Separator (`\037`) between keys and values. The `icon`
+field accepts a theme icon name or an absolute file path. The `description`
+field adds a second line. Search matches both the title and description.
+Use Up or Down to move, Enter or a click to select, and Escape to cancel.
+Selection prints the original title and exits with status 0. Cancellation
+exits with status 1 and leaves stdout empty.
+
+The chooser uses the configured launcher layout (tiles, list or combined)
+and the launcher configuration for its window, output, placement,
+background, animations, focus-loss behaviour and alphabetical search sorting.
+It shows and searches the supplied choices. The saved application pins,
+application history, sidebar actions and application search providers belong
+to the regular launcher.
+
 ### Choose a preset
 
 ```sh

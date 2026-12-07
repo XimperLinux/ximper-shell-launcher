@@ -10,6 +10,12 @@ namespace XimperShellLauncher {
         public string? heading;
         public bool section_end = false;
 
+        internal ApplicationListItem.choice (MenuItem item) {
+            title = item.title;
+            subtitle = item.description;
+            icon = item.icon;
+        }
+
         public ApplicationListItem.local (Ximper.DesktopEntry entry, string? heading = null) {
             title = entry.name;
             subtitle = entry.generic_name ?? entry.description;
@@ -50,7 +56,7 @@ namespace XimperShellLauncher {
         public signal void loading_changed (bool loading);
         public uint item_count { get { return model.get_n_items (); } }
 
-        public ApplicationList (Application app) {
+        public ApplicationList (Application app, bool choosing = false) {
             Object (orientation: Gtk.Orientation.VERTICAL, spacing: 0);
             this.app = app;
             vexpand = true;
@@ -78,7 +84,7 @@ namespace XimperShellLauncher {
             view = new Gtk.ListView (selection, factory);
             view.header_factory = create_header_factory ();
             view.add_css_class ("search-results");
-            view.single_click_activate = false;
+            view.single_click_activate = choosing;
             view.activate.connect ((position) => {
                 var item = model.get_item (position) as ApplicationListItem;
                 if (item != null && !pending) item_activated (item);
@@ -332,9 +338,9 @@ namespace XimperShellLauncher {
             var description = name.get_next_sibling () as Gtk.Label;
             name.label = item.title;
             description.label = item.subtitle ?? "";
-            description.visible = true;
+            description.visible = item.app_entry != null || remote || item.subtitle != null;
             IconLoader.cancel_and_clear (image);
-            IconLoader.set_image_icon (image, item.icon, 32, true);
+            IconLoader.set_image_icon (image, item.icon, 32, item.app_entry != null || remote);
         }
 
         private void unbind_item (Gtk.ListItem item) {

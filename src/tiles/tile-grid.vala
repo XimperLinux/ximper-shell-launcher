@@ -112,19 +112,22 @@ namespace XimperShellLauncher {
         }
 
         private Gtk.Popover? group_popover;
+        private Dmenu? choices;
         public signal void tile_activated (Ximper.DesktopEntry entry);
         public signal void pin_requested (string desktop_id);
         public signal void unpin_requested (string desktop_id);
 
-        public TileGrid (Application app) {
+        internal TileGrid (Application app, Dmenu? choices = null) {
             Object (orientation: Gtk.Orientation.VERTICAL, spacing: 16);
             this.app = app;
+            this.choices = choices;
             add_css_class ("tile-grid");
             hexpand = true;
             vexpand = true;
             margin_top = 16;
             margin_bottom = 16;
-            build_from_config ();
+            if (choices == null || app.config.launcher_mode != LauncherMode.WOFI)
+                build_from_config ();
         }
 
         public bool other_board_dragging (TileBoard? except = null) {
@@ -157,6 +160,19 @@ namespace XimperShellLauncher {
                 Gtk.Orientation.HORIZONTAL : Gtk.Orientation.VERTICAL;
             if (orientation == Gtk.Orientation.HORIZONTAL) add_css_class ("horizontal-groups");
             else remove_css_class ("horizontal-groups");
+            if (choices != null) {
+                var configs = new GenericArray<TileConfig> ();
+                for (uint i = 0; i < choices.items.length; i++)
+                    configs.add (new TileConfig (i.to_string (), TileSize.MEDIUM));
+                var board = new TileBoard (app, configs, last_board_height, choices);
+                board.group_grid = this;
+                board.vexpand = horizontal_groups;
+                boards.add (board);
+                names.add ("");
+                append (board);
+                layout_changing (false);
+                return;
+            }
             // Boards own deep snapshots. ALL catalog entries are transient;
             // only explicitly edited/moved entries become launcher pins.
             var groups = new GenericArray<GroupConfig> ();

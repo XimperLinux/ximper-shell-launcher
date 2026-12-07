@@ -31,7 +31,11 @@ namespace XimperShellLauncher {
         }
 
         private void update_input () {
-            GtkLayerShell.set_keyboard_mode (this, desired_open ? GtkLayerShell.KeyboardMode.ON_DEMAND : GtkLayerShell.KeyboardMode.NONE);
+            // The one-shot picker owns keyboard input for the duration of a choice.
+            // Switching to ON_DEMAND on activation can hand focus back immediately.
+            var keyboard = choosing
+                ? GtkLayerShell.KeyboardMode.EXCLUSIVE : GtkLayerShell.KeyboardMode.ON_DEMAND;
+            GtkLayerShell.set_keyboard_mode (this, desired_open ? keyboard : GtkLayerShell.KeyboardMode.NONE);
             var surface = get_surface ();
             if (surface != null) {
                 if (!desired_open) surface.set_input_region (new Cairo.Region ());
@@ -42,7 +46,7 @@ namespace XimperShellLauncher {
                 } else surface.set_input_region (null);
             }
             // Keep theme state unchanged while gating all pointer/DnD input.
-            root_overlay.can_target = interactive;
+            root_overlay.can_target = accepts_input;
         }
 
         private void transition_settled () {
@@ -91,12 +95,15 @@ namespace XimperShellLauncher {
         private CombinedView combined_view;
         private bool wofi_mode = false;
         private bool combined_mode = false;
+        private bool choosing;
+        private bool accepts_input { get { return interactive || (choosing && desired_open); } }
         private bool focus_leave_armed = false;
         private WindowGeometry window_geometry;
         private PopoverNavigator popover_navigator;
 
-        public GridWindow (Application app) {
+        internal GridWindow (Application app, Dmenu? choices = null) {
             this.app = app;
+            choosing = choices != null;
             window_geometry = new WindowGeometry (app);
             popover_navigator = new PopoverNavigator ();
             this.title = "Ximper Shell Launcher";
@@ -106,13 +113,17 @@ namespace XimperShellLauncher {
 
             LayerShellHelper.setup_overlay (this, XimperGtk.Display.layer_or_default (app.config.layer, GtkLayerShell.Layer.OVERLAY));
 
-            build_ui ();
+            build_ui (choices);
+            if (choices != null) {
+                weak GridWindow window = this;
+                choices.selected.connect (() => { if (window != null) window.close_grid (); });
+            }
             // Capture queued pointer/scroll/touch events as well as native input
             // gating, without making the animated subtree insensitive.
             var input_gate = new Gtk.EventControllerLegacy ();
             input_gate.propagation_phase = Gtk.PropagationPhase.CAPTURE;
             input_gate.event.connect ((event) => {
-                if (interactive) {
+                if (accepts_input) {
                     if (action_sidebar != null && !action_sidebar.contains_focus) remember_sidebar_focus ();
                     return false;
                 }
@@ -122,15 +133,16 @@ namespace XimperShellLauncher {
             });
             ((Gtk.Widget) this).add_controller (input_gate);
             setup_keys ();
+            if (choosing) close_request.connect (() => { close_grid (); return true; });
+            else setup_config_updates ();
             setup_click_close ();
-            setup_config_updates ();
             setup_focus_close ();
             apply_window_mode ();
             monitor_model = get_display ().get_monitors ();
             monitors_handler = watch_monitors (this, monitor_model);
         }
 
-        private void build_ui () {
+        private void build_ui (Dmenu? choices) {
             main_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
             main_box.hexpand = true;
             main_box.vexpand = true;
@@ -138,7 +150,7 @@ namespace XimperShellLauncher {
             // Top bar: search
             top_overlay = new Gtk.Overlay ();
 
-            search_bar = new SearchBar (app);
+            search_bar = new SearchBar (app, choices);
             search_bar.result_activated.connect (() => {
                 close_grid ();
             });
@@ -175,7 +187,8 @@ namespace XimperShellLauncher {
             });
             scrolled.add_controller (tile_scroll);
 
-            tile_grid = new TileGrid (app);
+            tile_grid = new TileGrid (app, choices);
+
             tile_grid.tile_activated.connect ((entry) => {
                 entry.launch (Gdk.Display.get_default ()?.get_app_launch_context ());
                 close_grid ();
@@ -247,11 +260,17 @@ namespace XimperShellLauncher {
 
             panel_host = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
             panel_host.append (main_box);
-            action_sidebar = new ActionSidebar ();
-            connect_sidebar_signals (this);
-            configure_sidebar ();
+            if (!choosing) {
+                action_sidebar = new ActionSidebar ();
+                connect_sidebar_signals (this);
+                configure_sidebar ();
+            }
+            build_surface (panel_host);
+        }
+
+        private void build_surface (Gtk.Widget content) {
             toast_overlay = new Adw.ToastOverlay ();
-            toast_overlay.set_child (panel_host);
+            toast_overlay.set_child (content);
             toast_overlay.hexpand = true;
             toast_overlay.vexpand = true;
 
@@ -455,11 +474,11 @@ namespace XimperShellLauncher {
             var key_controller = new Gtk.EventControllerKey ();
             key_controller.set_propagation_phase (Gtk.PropagationPhase.CAPTURE);
             key_controller.key_pressed.connect ((keyval, keycode, state) => {
-                if (!interactive) {
+                if (!accepts_input) {
                     if (keyval == Gdk.Key.Escape && desired_open) close_grid ();
                     return true;
                 }
-                if (action_sidebar.visible) {
+                if (!choosing && action_sidebar.visible) {
                     if (action_sidebar.has_popup) {
                         if (action_sidebar.handle_key (keyval)) return true;
                         return false;
@@ -540,8 +559,11 @@ namespace XimperShellLauncher {
         }
 
         private bool list_navigation_active () {
-            return content_stack.visible_child_name == "search" ||
-                (combined_mode && (search_bar.is_searching () || list_has_focus ()));
+            if (content_stack.visible_child_name == "search") return true;
+            if (!combined_mode) return false;
+            if (search_bar.is_searching () || list_has_focus ()) return true;
+            var focus = get_focus ();
+            return choosing && (focus == null || !focus.is_ancestor (tile_grid));
         }
 
         private void update_content (bool searching) {
@@ -589,7 +611,7 @@ namespace XimperShellLauncher {
         private void setup_click_close () {
             var gesture = new Gtk.GestureClick ();
             gesture.pressed.connect ((n, x, y) => {
-                if (!interactive || app.config.window_mode != WindowMode.FULLSCREEN) return;
+                if (choosing || !interactive || app.config.window_mode != WindowMode.FULLSCREEN) return;
                 var widget = pick (x, y, Gtk.PickFlags.DEFAULT);
                 if (widget != null && (widget == action_sidebar || widget.is_ancestor (action_sidebar))) return;
                 if (widget == this || widget == scrolled || widget is Gtk.Viewport) {
@@ -756,7 +778,7 @@ namespace XimperShellLauncher {
             if (fresh) {
                 configure_interface ();
                 search_bar.reset ();
-                tile_grid.build_from_config ();
+                if (!choosing) tile_grid.build_from_config ();
                 update_content (false);
                 window_geometry.invalidate_monitor ();
                 apply_window_mode ();
@@ -786,7 +808,7 @@ namespace XimperShellLauncher {
         }
 
         private void close_grid () {
-            action_sidebar.cancel_pending ();
+            if (!choosing) action_sidebar.cancel_pending ();
             focus_leave_armed = false;
             outside_click_started = false;
             if (!desired_open) return;

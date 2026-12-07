@@ -286,3 +286,12 @@ msgstr "Документы"
 #: src/presets.vala
 msgid "Pictures"
 msgstr "Изображения"
+
+msgid "A Wayland display with layer-shell is required"
+msgstr "Требуется сеанс Wayland с поддержкой layer-shell"
+
+msgid "Choose an item from standard input"
+msgstr "Выбрать пункт из стандартного ввода"
+
+msgid "Search items…"
+msgstr "Поиск по списку…"
